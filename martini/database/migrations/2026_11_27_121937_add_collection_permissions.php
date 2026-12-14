@@ -21,8 +21,7 @@ return new class extends Migration
         $oldPerm->name = '<span class="small">Create</span> Collection/Return';
         $newPerm->label = $newPerm->description = 'Create Collection/Return';
         $oldPerm->column = $newPerm->group = 1;
-        $oldPerm->file = $newPerm->file = 'collectionReturns.php';
-        $newPerm->name = 'createCollection';
+        $newPerm->name = $oldPerm->file = $newPerm->file = 'collectionReturns.php';
         $newPerm->save();
         $oldPerm->id = $newPerm->id;
         $oldPerm->save();
@@ -32,8 +31,7 @@ return new class extends Migration
         $oldPerm->name = '<span class="small">Manage</span> Collection/Return';
         $newPerm->label = $newPerm->description = "Manage Collection/Return";
         $oldPerm->column = $newPerm->group = 2;
-        $oldPerm->file = $newPerm->file = "collectionReturnsList.php";
-        $newPerm->name = "manageCollection";
+        $newPerm->name = $oldPerm->file = $newPerm->file = "collectionReturnsList.php";
         $newPerm->save();
         $oldPerm->id = $newPerm->id;
         $oldPerm->save();
@@ -46,12 +44,12 @@ return new class extends Migration
      */
     public function down()
     {
-        $newPerm = Permission::where('name', 'createCollection')->first();
+        $newPerm = Permission::where('name', 'collectionReturns.php')->first();
         if ($newPerm === null) {
             return;
         }
 
-        $newPerm2 = Permission::where('name', 'manageCollection')->first();
+        $newPerm2 = Permission::where('name', 'collectionReturnsList.php')->first();
         if ($newPerm2 === null) {
             return;
         }

@@ -65,12 +65,13 @@ foreach ($records as $row) {
             <a href="collectionReturnNote.php?id=<?php echo (int) $row->id; ?>" class="intake" style="padding-left:10px;padding-right:10px;">
                 <table width="100%" border="0">
                     <tr>
-                        <td width="90" align="left">ID: <?php echo (int) $row->id; ?></td>
-                        <td width="150" align="left"><?php echo $typeLabel; ?></td>
-                        <td width="220" align="left"><?php echo htmlspecialchars($clientLabel); ?></td>
-                        <td width="200" align="left"><?php echo htmlspecialchars($invoiceLabel); ?></td>
-                        <td width="120" align="left"><?php echo htmlspecialchars($deliveryDate); ?></td>
-                        <td width="150" align="left"><?php echo htmlspecialchars($submittedBy); ?></td>
+                        <td width="70" align="left">ID: <?php echo (int) $row->id; ?></td>
+                        <td width="140" align="left"><?php echo $typeLabel; ?></td>
+                        <td width="280" align="left"><?php echo htmlspecialchars($clientLabel); ?></td>
+                        <td width="150" align="left"><?php echo htmlspecialchars($invoiceLabel); ?></td>
+                        <td width="100" align="left"><?php echo htmlspecialchars($deliveryDate); ?></td>
+                        <td width="120" align="left"><?php echo htmlspecialchars($submittedBy); ?></td>
+                        <td align="right"><?php if ($row->approved_by != "") { echo '<span style="font-size:8pt;color:green;text-align:right;">Approved</span>';} ?></td>
                     </tr>
                 </table>
             </a>

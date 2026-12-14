@@ -167,7 +167,7 @@ class GraphHopperHelper
             if (!is_array($data)) {
                 $data = ['raw' => $response->body()];
             }
-            Log::error("payload", [$payload]);
+            Log::debug("payload", [$payload]);
             return [
                 'ok' => true,
                 'data' => $data,
