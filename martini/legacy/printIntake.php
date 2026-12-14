@@ -255,7 +255,7 @@ use App\Models\Site;
 										echo '[GT] ' . $pallet['number_of_cartons'] . ' Cartons of ';
 									}
 
-									$xk = "SELECT * FROM `weights` WHERE product_id=?";
+									$xk = "SELECT * FROM `weights` WHERE product_id=? AND weight_gross > 0";
 									$yk = prepareExecuteQuery($xk,'i',[$product_id]);
 									$ykRow = mysqli_fetch_array($yk);
 
@@ -308,7 +308,7 @@ use App\Models\Site;
 								<div class="picksheetPalletDetail" style="padding:0px;display: flex;flex-wrap: wrap">
 								<?php
 									$weightValue = weightFromProductID($product_id);
-									$weightsX = "SELECT * FROM `weights` WHERE product_id=?";
+									$weightsX = "SELECT * FROM `weights` WHERE product_id=? AND weight_gross > 0";
 									$weightsY = prepareExecuteQuery($weightsX,'i',[$product_id]);
 
 									while($weights = mysqli_fetch_array($weightsY)){

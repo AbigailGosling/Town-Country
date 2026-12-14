@@ -25,6 +25,7 @@ $site_id =request()->input('siteID',null);
 $loc_id =request()->input('locID',null);
 $timeSensitivityStatus = (int)request()->input('time',0);
 $speciesToShowComments = Species::where("show_comments",1)->get()->pluck("id")->toArray();
+$quickSpeciesLookup = Species::all()->keyBy("id");
 $canViewCosts = User::find(Auth::id())->hasPermission("viewcosts");
 if ($timeSensitivityStatus == null) $timeSensitivityStatus = 0;
 
@@ -278,6 +279,7 @@ if ($timeSensitivityStatus == null) $timeSensitivityStatus = 0;
         $local = $productsRow['local'];
         //$cut = getCut($productsRow['cut_id']);
         $cut = $productsRow['cutname'];
+        if ($userid == 54) $cut = $quickSpeciesLookup[$productsRow["species_id"]]->name . " - " . $cut;
         $showComments = in_array($productsRow['species_id'],$speciesToShowComments);
         if($ubbb == 0){
             $ubtext = 'UB';

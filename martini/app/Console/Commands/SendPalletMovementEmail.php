@@ -54,7 +54,7 @@ class SendPalletMovementEmail extends Command
             "office@townandcountrymeats.co.uk",
             "ross.whetton@townandcountrymeats.co.uk",
             ];
-        SLabsEmailer::send_email(-1,"ColdStoreMovements",$u,"Pallet Movement Report",$output);
+        if (!empty($output))SLabsEmailer::send_email(-1,"ColdStoreMovements",$u,"Pallet Movement Report",$output);
         return Command::SUCCESS;
     }
     public function processMovements(Collection $movements, array $locations) {

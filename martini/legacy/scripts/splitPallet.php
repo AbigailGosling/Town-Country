@@ -27,9 +27,13 @@ $newProduct = $existingProduct->replicate();
 $newProduct->pallet_id = $newPallet->id;
 $newProduct->save();
 
-$containerProduct = ContainerProduct::where("product_id",$existingProduct->id)->first()->replicate();
-$containerProduct->product_id = $newProduct->id;
-$containerProduct->save();
+$oldContainerProduct = ContainerProduct::where("product_id",$existingProduct->id)->first();
+if ($oldContainerProduct != null)
+{
+    $containerProduct = $oldContainerProduct->replicate();
+    $containerProduct->product_id = $newProduct->id;
+    $containerProduct->save();
+}
 
 for ($i = 0;$i<$cases_to_split;$i++)
 {
