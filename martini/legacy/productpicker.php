@@ -9,7 +9,7 @@ include('includes/frontHeader.php');
 	<a href="menu.php" id="menu">MENU</a>
 	<a href="logout" id="logout">LOGOUT</a>
 </div>
-<form id="pickerForm" method="POST" action="scripts/buildPicker.php" onkeydown="if(event.key == 'Enter'){ $('#sendfake').trigger('click'); return false; } else{ return event.key }" autocomplete="off">
+<form id="pickerForm" method="POST" action="scripts/buildPicker.php" onkeydown="if(event.key == 'Enter'){ return false; } else{ return event.key }" autocomplete="off">
 <input autocomplete="off" name="hidden" type="text" style="display:none;">
 <input type="hidden" name="addressid" id="addressid" value="1">
 <div class="container container--pt">

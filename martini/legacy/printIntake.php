@@ -165,38 +165,83 @@ use App\Models\Site;
 			$totalCount = 0;
 
 			$PALLET_IDS = [];
+			$overviewRows = [];
 
 			# Get all pallet ids & store in array
-			$yPallets = prepareExecuteQuery("SELECT id FROM `pallet` WHERE intake_id='$intake_id'",);
+			$yPallets = prepareExecuteQuery("SELECT id FROM `pallet` WHERE intake_id=?",'i',[$intake_id]);
 			while($pallet = mysqli_fetch_array($yPallets)){ array_push($PALLET_IDS, $pallet['id']); }
-			$PALLET_IDSstr = implode(',',array_fill(0,count($PALLET_IDS),'?'));
 
-			$yProductsGrouped = prepareExecuteQuery("SELECT * FROM product WHERE pallet_id IN ($PALLET_IDSstr) GROUP BY cut_id",str_repeat('i',count($PALLET_IDS)),$PALLET_IDS);
+			if(count($PALLET_IDS) > 0){
+				$PALLET_IDSstr = implode(',',array_fill(0,count($PALLET_IDS),'?'));
+				$yProductsGrouped = prepareExecuteQuery("SELECT * FROM product WHERE pallet_id IN ($PALLET_IDSstr) GROUP BY cut_id,brand_id",str_repeat('i',count($PALLET_IDS)),$PALLET_IDS);
 
-			while($productGrouped = mysqli_fetch_array($yProductsGrouped)){
-				$PRODUCT_IDS = [];
-				$this_cutid = $productGrouped['cut_id'];
-				$thisVars = $PALLET_IDS;
-				$thisVars[]=$this_cutid;
-				# Get other product ids in these pallets with the same cut
-				$yProducts = prepareExecuteQuery("SELECT id FROM product WHERE pallet_id IN ($PALLET_IDSstr) && cut_id=?",str_repeat('i',count($thisVars)),$thisVars);
-				while($product = mysqli_fetch_array($yProducts)){ array_push($PRODUCT_IDS, $product['id']); }
+				while($productGrouped = mysqli_fetch_array($yProductsGrouped)){
+					$PRODUCT_IDS = [];
+					$this_cutid = $productGrouped['cut_id'];
+					$this_brand_id = $productGrouped['brand_id'];
 
-				$totalCountOfCut = countFromProductIDArray($PRODUCT_IDS);
-				$totalWeightOfCut = weightFromProductIDArray($PRODUCT_IDS);
+					$thisVars = $PALLET_IDS;
+					$thisVars[] = $this_cutid;
+					$thisVars[] = $this_brand_id;
+
+					# Get product ids in these pallets with the same cut/brand
+					$yProducts = prepareExecuteQuery("SELECT id FROM product WHERE pallet_id IN ($PALLET_IDSstr) AND cut_id=? AND brand_id=?",str_repeat('i',count($thisVars)),$thisVars);
+
+					$totalWeightOfGroup = 0;
+					while($product = mysqli_fetch_array($yProducts)){
+						$product_id = $product['id'];
+						array_push($PRODUCT_IDS, $product_id);
+						$totalWeightOfGroup += weightFromProductID($product_id);
+					}
+
+					$totalCountOfGroup = 0;
+
+					if($productGrouped['akg'] != ''){
+						$countQuery = prepareExecuteQuery("SELECT * FROM product WHERE pallet_id IN ($PALLET_IDSstr)",str_repeat('i',count($PALLET_IDS)),$PALLET_IDS);
+						while($countRow = mysqli_fetch_array($countQuery)){
+							$totalCountOfGroup += $countRow['quantity'];
+						}
+					}else if(count($PRODUCT_IDS) > 0){
+						$productIdStr = implode(',',array_fill(0,count($PRODUCT_IDS),'?'));
+						$yk = prepareExecuteQuery("SELECT id FROM `weights` WHERE weight_gross > 0 AND product_id IN ($productIdStr)",str_repeat('i',count($PRODUCT_IDS)),$PRODUCT_IDS);
+						$totalCountOfGroup = mysqli_num_rows($yk);
+
+						if($totalCountOfGroup == 0){
+							$yk2 = prepareExecuteQuery("SELECT id FROM `weights` WHERE product_id IN ($productIdStr)",str_repeat('i',count($PRODUCT_IDS)),$PRODUCT_IDS);
+							$totalCountOfGroup = mysqli_num_rows($yk2);
+						}
+					}
+
+					if(!isset($overviewRows[$this_cutid])){
+						$overviewRows[$this_cutid] = [
+							'cut_id' => $this_cutid,
+							'unit' => $productGrouped['unit'],
+							'count' => 0,
+							'weight' => 0
+						];
+					}
+
+					$overviewRows[$this_cutid]['count'] += $totalCountOfGroup;
+					$overviewRows[$this_cutid]['weight'] += $totalWeightOfGroup;
+				}
+			}
+
+			foreach($overviewRows as $overviewRow){
+				$totalCountOfCut = $overviewRow['count'];
+				$totalWeightOfCut = $overviewRow['weight'];
 
 				$totalCount += $totalCountOfCut;
 				$totalWeight += $totalWeightOfCut;
 			?>
 			<tr>
-				<td><?php echo getSpeciesFromCutID($productGrouped['cut_id']); ?></td>
-				<td><?php echo getCut($productGrouped['cut_id']);?></td>
+				<td><?php echo getSpeciesFromCutID($overviewRow['cut_id']); ?></td>
+				<td><?php echo getCut($overviewRow['cut_id']);?></td>
 				<td><?php echo $totalCountOfCut; ?></td>
 				<td align="right">
 					<?php
-						if($productGrouped['unit'] == 'PP'){
+						if($overviewRow['unit'] == 'PP'){
 							echo $totalCountOfCut . ' Cases';
-						}else if($productGrouped['unit'] == 'PPC'){
+						}else if($overviewRow['unit'] == 'PPC'){
 							echo 'PPC';
 						}else{
 							echo number_format($totalWeightOfCut, 3, '.', '') . 'kg';

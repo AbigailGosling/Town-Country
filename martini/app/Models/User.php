@@ -148,12 +148,17 @@ class User extends Authenticatable
     public function hasPermission($permission)
     {
         if (is_string($permission)) {
-            return $this->hasPermissionClarified(Permission::where('name', $permission)->first());
-        }
-        else if ($permission instanceof Permission){
-            return $this->hasPermissionClarified($permission);
+                $permissionModel = Permission::where('name', $permission)->first()
+                    ?? Permission::where('file', $permission)->first();
+
+            return $permissionModel !== null
+                && $this->hasPermissionClarified($permissionModel);
         }
 
+        if ($permission instanceof Permission) {
+            return $this->hasPermissionClarified($permission);
+        }
+        return false;
     }
     public function canViewCustomer(int $customer_id)
     {
