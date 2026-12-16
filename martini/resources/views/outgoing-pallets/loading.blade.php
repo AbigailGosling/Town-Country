@@ -918,11 +918,11 @@
     }
 
     function getFlowLabel(inbound) {
-      return inbound ? "Inbound" : "Outbound";
+      return inbound ? "Pickup" : "Delivery";
     }
 
     function getFlowShortLabel(inbound) {
-      return inbound ? "In" : "Out";
+      return inbound ? "PU" : "DEL";
     }
 
     function normalizeReg(value) {

@@ -405,6 +405,30 @@
             font-weight: 600;
         }
 
+        .visit-type-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
+
+        .visit-type-badge.delivery {
+            color: #0e4b93;
+            background: #e8f1ff;
+            border: 1px solid #c6dcff;
+        }
+
+        .visit-type-badge.pickup {
+            color: #7a3d00;
+            background: #fff2df;
+            border: 1px solid #ffd4a2;
+        }
+
         .route-breakdown-stops {
             margin: 0;
             padding-left: 18px;
@@ -1018,6 +1042,26 @@
         return `route:${index}:${fallbackVehicleId || 'unknown'}`;
     }
 
+    function normalizeVisitType(type) {
+        return String(type || '').toLowerCase() === 'pickup' ? 'pickup' : 'delivery';
+    }
+
+    function visitTypeLabel(type, count = 1) {
+        const normalized = normalizeVisitType(type);
+        if (count > 1) {
+            return normalized === 'pickup' ? 'Collection/Return' : 'Deliveries';
+        }
+        return normalized === 'pickup' ? 'Collection/Return' : 'Delivery';
+    }
+
+    function createVisitTypeBadge(type) {
+        const normalized = normalizeVisitType(type);
+        const badge = document.createElement('span');
+        badge.className = `visit-type-badge ${normalized}`;
+        badge.textContent = visitTypeLabel(normalized, 1);
+        return badge;
+    }
+
     function renderGenericUnassignedSection(payload, serviceMeta, requestServices, responseRoutes) {
         const solution = payload?.response?.solution ?? {};
         const explicitUnassigned = Array.isArray(solution?.unassigned) ? solution.unassigned : [];
@@ -1046,6 +1090,7 @@
             .map(service => ({
                 id: String(service?.id ?? ''),
                 name: String(service?.name ?? service?.id ?? 'Unknown delivery'),
+                type: normalizeVisitType(service?.type),
             }));
 
         const rawUnassigned = explicitUnassigned.length ? explicitUnassigned : derivedUnassigned;
@@ -1060,9 +1105,11 @@
             const serviceId = String(value?.id ?? value?.service_id ?? value?.serviceId ?? value?.location_id ?? '').trim();
             const meta = serviceMeta.get(serviceId);
             const label = String(meta?.name ?? value?.name ?? serviceId ?? 'Unknown delivery').trim() || 'Unknown delivery';
-            const current = groupedUnassigned.get(label) ?? { label, count: 0 };
+            const type = normalizeVisitType(meta?.visitType ?? value?.type);
+            const groupKey = `${type}:${label}`;
+            const current = groupedUnassigned.get(groupKey) ?? { label, count: 0, visitType: type };
             current.count += Math.max(1, Number(value?.count ?? 1) || 1);
-            groupedUnassigned.set(label, current);
+            groupedUnassigned.set(groupKey, current);
         });
 
         const card = document.createElement('article');
@@ -1070,14 +1117,17 @@
 
         const title = document.createElement('div');
         title.className = 'route-breakdown-title';
-        title.textContent = `Unassigned Deliveries (${rawUnassigned.length})`;
+        title.textContent = `Unassigned Stops (${rawUnassigned.length})`;
 
         const list = document.createElement('ol');
         list.className = 'route-breakdown-stops';
 
         groupedUnassigned.forEach(entry => {
             const li = document.createElement('li');
-            li.textContent = `${entry.label} - ${entry.count} ${entry.count === 1 ? 'Delivery' : 'Deliveries'}`;
+            const text = document.createElement('span');
+            text.textContent = `${entry.label} - ${entry.count} ${visitTypeLabel(entry.visitType, entry.count)}`;
+            li.appendChild(text);
+            li.appendChild(createVisitTypeBadge(entry.visitType));
             list.appendChild(li);
         });
 
@@ -1106,6 +1156,7 @@
                 name: String(service?.name ?? id),
                 group: String(service?.group ?? '').trim(),
                 weightKg: Number(service?.size?.[1] ?? 0),
+                visitType: normalizeVisitType(service?.type),
             });
         });
 
@@ -1604,8 +1655,9 @@
                 const meta = serviceMeta.get(serviceId);
                 const when = formatUnixTimestamp(resolveAbsoluteActivityTimestamp(activity));
                 const label = String(meta?.name ?? serviceId).trim() || serviceId;
-                const key = label;
-                const current = groupedStops.get(key) ?? { label, count: 0, firstWhen: null };
+                const activityType = normalizeVisitType(activity?.type ?? meta?.visitType);
+                const key = `${activityType}:${label}`;
+                const current = groupedStops.get(key) ?? { label, count: 0, firstWhen: null, visitType: activityType };
 
                 current.count += 1;
                 if (when && (!current.firstWhen || current.firstWhen > when)) {
@@ -1616,11 +1668,14 @@
             });
 
             Array.from(groupedStops.values()).forEach(entry => {
-                const countLabel = entry.count > 1 ? ` ${entry.count} Deliveries` : '';
+                const countLabel = entry.count > 1 ? ` ${entry.count} ${visitTypeLabel(entry.visitType, entry.count)}` : '';
                 const timePart = entry.firstWhen ? ` (${entry.firstWhen})` : '';
 
                 const li = document.createElement('li');
-                li.textContent = `${entry.label}${countLabel}${timePart}`;
+                const text = document.createElement('span');
+                text.textContent = `${entry.label}${countLabel}${timePart}`;
+                li.appendChild(text);
+                li.appendChild(createVisitTypeBadge(entry.visitType));
                 list.appendChild(li);
             });
 
